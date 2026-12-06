@@ -34,6 +34,7 @@ dotnet run --project AirPodsTray -- --device "My Pods"
 | Connect / disconnect | `Audio/BluetoothAudioConnector.cs`, `Audio/CoreAudioInterop.cs` | Audio endpoint → `IDeviceTopology` → Bluetooth KS filter → `IKsControl` with `KSPROPERTY_ONESHOT_RECONNECT` / `_DISCONNECT` (same as the Sound settings "Connect" button) |
 | Hotkey | `GlobalHotKey.cs` | `RegisterHotKey` on a message-only window |
 | Tray icon + menu | `TrayApp.cs` | WinForms `NotifyIcon` |
+| App / tray icon | `Assets/app.ico`, `tools/make-icon.ps1` | Drawn by script with System.Drawing (16–256 px); rerun the script after changing it |
 | Flyout | `BatteryFlyout.cs` | Owner-drawn borderless form; DPI-aware, follows the taskbar light/dark theme, rounded corners via DWM |
 
 ## Known limitations

@@ -59,7 +59,7 @@ internal sealed class TrayApp : ApplicationContext
 
         _icon = new NotifyIcon
         {
-            Icon = SystemIcons.Application,
+            Icon = AppIcon.LoadSmall(),
             ContextMenuStrip = _menu,
             Visible = true,
             Text = "AirPods: searching…",

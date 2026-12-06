@@ -11,6 +11,12 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>AirPodsTray</RootNamespace>
     <AssemblyName>AirPodsTray</AssemblyName>
+    <!-- Regenerate with tools\make-icon.ps1 -->
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
   </PropertyGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Assets\app.ico" LogicalName="app.ico" />
+  </ItemGroup>
 
 </Project>
