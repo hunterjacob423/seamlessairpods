@@ -30,20 +30,35 @@ public sealed class AirPodsWatcher : IDisposable
         _watcher.Stopped += (_, e) =>
         {
             if (e.Error != Windows.Devices.Bluetooth.BluetoothError.Success)
-                Error?.Invoke($"Bluetooth scan stopped: {e.Error}");
+                OnFailure($"Bluetooth scan stopped: {e.Error}");
         };
     }
 
+    /// <summary>Starts scanning if it isn't already. Safe to call repeatedly to recover from failures.</summary>
     public void Start()
     {
+        if (_watcher.Status is BluetoothLEAdvertisementWatcherStatus.Started or BluetoothLEAdvertisementWatcherStatus.Stopping)
+            return;
         try { _watcher.Start(); }
-        catch (Exception ex) { Error?.Invoke($"Could not start Bluetooth scan: {ex.Message}"); }
+        catch (Exception ex) { OnFailure($"Could not start Bluetooth scan: {ex.Message}"); }
+    }
+
+    // Bluetooth is often not ready for the first seconds after sign-in, so stay quiet until
+    // several attempts in a row have failed, then report it once.
+    private const int FailuresBeforeReport = 4;
+    private int _failures;
+
+    private void OnFailure(string message)
+    {
+        if (Interlocked.Increment(ref _failures) == FailuresBeforeReport)
+            Error?.Invoke(message);
     }
 
     public void Stop() => _watcher.Stop();
 
     private void OnReceived(BluetoothLEAdvertisementWatcher sender, BluetoothLEAdvertisementReceivedEventArgs args)
     {
+        Interlocked.Exchange(ref _failures, 0); // scanning works
         if (args.RawSignalStrengthInDBm < MinRssi)
             return;
 

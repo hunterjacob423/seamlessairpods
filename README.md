@@ -5,6 +5,7 @@ A Windows tray app that:
 - **left-click the tray icon** → a Windows 11-style flyout with battery rings for left, right and case, charging / in-ear state, whether the AirPods are connected to this PC, and a Connect / Disconnect button
 - **right-click** → menu with the same info plus Connect, Disconnect, Toggle, Copy last raw packet, Exit
 - toggles the connection with **Ctrl+Alt+A**
+- starts automatically when you sign in, if **Start with Windows** is ticked in the right-click menu (or run `AirPodsTray.exe --autostart on`). The entry points at the exe's current location, so turn it on again if you move the app.
 
 Battery and in-ear status come from the AirPods' BLE advertisements, so they show up whenever the AirPods are nearby, even when they're connected to your iPhone.
 

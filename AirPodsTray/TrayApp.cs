@@ -22,6 +22,7 @@ internal sealed class TrayApp : ApplicationContext
     private readonly ToolStripMenuItem _deviceItem = new() { Enabled = false };
     private readonly ToolStripMenuItem _connectItem;
     private readonly ToolStripMenuItem _disconnectItem;
+    private readonly ToolStripMenuItem _autoStartItem = new("Start with Windows");
     private readonly AirPodsWatcher _watcher = new();
     private readonly GlobalHotKey _hotKey;
     private readonly BatteryFlyout _flyout = new();
@@ -52,10 +53,16 @@ internal sealed class TrayApp : ApplicationContext
             new ToolStripSeparator(),
             _deviceItem, _connectItem, _disconnectItem, toggleItem,
             new ToolStripSeparator(),
+            _autoStartItem,
             new ToolStripMenuItem("Copy last raw packet", null, (_, _) => CopyRaw()),
             new ToolStripMenuItem("Exit", null, (_, _) => ExitThread()),
         });
-        _menu.Opening += (_, _) => RefreshDevice();
+        _menu.Opening += (_, _) =>
+        {
+            RefreshDevice();
+            _autoStartItem.Checked = AutoStart.IsEnabled(); // may have been changed in Task Manager
+        };
+        _autoStartItem.Click += (_, _) => ToggleAutoStart();
 
         _icon = new NotifyIcon
         {
@@ -73,7 +80,11 @@ internal sealed class TrayApp : ApplicationContext
         _watcher.Error += msg => _ui.Post(_ => ShowBalloon(msg, ToolTipIcon.Warning), null);
         _watcher.Start();
 
-        _staleTimer.Tick += (_, _) => UpdateStatus();
+        _staleTimer.Tick += (_, _) =>
+        {
+            _watcher.Start(); // no-op while scanning; retries if Bluetooth was off or not ready at sign-in
+            UpdateStatus();
+        };
         _staleTimer.Start();
         _deviceTimer.Tick += (_, _) => RefreshDevice();
 
@@ -221,6 +232,19 @@ internal sealed class TrayApp : ApplicationContext
         catch (Exception ex)
         {
             ShowBalloon($"{ex.Message} {ex.InnerException?.Message}", ToolTipIcon.Error);
+        }
+    }
+
+    private void ToggleAutoStart()
+    {
+        try
+        {
+            if (AutoStart.IsEnabled()) AutoStart.Disable();
+            else AutoStart.Enable(Program.AutoStartArguments(_deviceFilter));
+        }
+        catch (Exception ex)
+        {
+            ShowBalloon($"Could not change the startup setting: {ex.Message}", ToolTipIcon.Error);
         }
     }
 
