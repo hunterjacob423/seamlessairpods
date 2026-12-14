@@ -7,9 +7,9 @@ namespace AirPodsTray.Ble;
 /// community projects such as OpenPods and AirPodsDesktop:
 ///
 ///   [0]    0x07          message type (proximity pairing)
-///   [1]    length        normally 0x19 (25)
+///   [1]    length        0x19 (25)
 ///   [2]    0x01          prefix
-///   [3..4] model id      big-endian, e.g. 0x2014 = AirPods Pro 2
+///   [3..4] model id      little-endian, e.g. bytes 27 20 = 0x2027 = AirPods Pro 3
 ///   [5]    status        bit 0x20 = which bud is broadcasting, 0x02/0x08 = in-ear flags
 ///   [6]    battery       two nibbles (left/right, order depends on bit 0x20 of status)
 ///   [7]    charge|case   high nibble = charging flags, low nibble = case battery
@@ -23,6 +23,8 @@ public static class AirPodsAdvertisementParser
 {
     public const ushort AppleCompanyId = 0x004C;
     private const byte ProximityPairingType = 0x07;
+    private const byte PayloadLength = 0x19;
+    private const byte PayloadPrefix = 0x01;
 
     private static readonly Dictionary<ushort, string> Models = new()
     {
@@ -34,17 +36,20 @@ public static class AirPodsAdvertisementParser
         [0x200E] = "AirPods Pro",
         [0x2014] = "AirPods Pro 2",
         [0x2024] = "AirPods Pro 2 (USB-C)",
+        [0x2027] = "AirPods Pro 3",
         [0x200A] = "AirPods Max",
         [0x201F] = "AirPods Max (USB-C)",
     };
 
     public static AirPodsStatus? TryParse(ReadOnlySpan<byte> d, short rssi, DateTimeOffset timestamp)
     {
-        if (d.Length < 9 || d[0] != ProximityPairingType)
+        // Apple also sends type 0x07 messages in other, encrypted layouts (e.g. 07 11 06 ...). Reading those
+        // with this layout gives random battery levels, so accept only the exact form we understand.
+        if (d.Length < 2 + PayloadLength || d[0] != ProximityPairingType || d[1] != PayloadLength || d[2] != PayloadPrefix)
             return null;
 
         // Other Apple accessories (Beats etc.) use the same message; we keep them, the model just shows as unknown.
-        ushort modelId = (ushort)((d[3] << 8) | d[4]);
+        ushort modelId = (ushort)(d[3] | (d[4] << 8));
         byte status = d[5];
         byte battery = d[6];
         byte chargeCase = d[7];

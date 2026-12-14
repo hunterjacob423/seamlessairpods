@@ -16,14 +16,16 @@ internal sealed class BatteryFlyout : Form
 {
     // Layout in 96-DPI units.
     private const int LogicalWidth = 320;
-    private const int LogicalHeight = 276;
+    private const int LogicalHeight = 294;
     private const int Pad = 16;
     private const int RingDiameter = 64;
     private const int RingStroke = 6;
     private const int RingTop = 70;
     private const int ButtonTop = 188;
     private const int ButtonHeight = 32;
-    private const int SwitchRowTop = 232;
+    private const int TipTop = 225;
+    private const int TipHeight = 18;
+    private const int SwitchRowTop = 250;
     private const int SwitchRowHeight = 32;
 
     private AirPodsStatus? _status;
@@ -178,7 +180,7 @@ internal sealed class BatteryFlyout : Form
         var titleRect = new Rectangle(S(Pad), S(Pad), pillTextX - S(Pad) - S(20), S(22));
         TextRenderer.DrawText(g, title, f.Title, titleRect, t.Text, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding);
 
-        string subtitle = live ? $"Nearby · signal {_status!.Rssi} dBm" : "Not detected nearby. Open the case near your PC.";
+        string subtitle = live ? $"Nearby · signal {_status!.Rssi} dBm" : "Not detected nearby. Open the case to see battery.";
         TextRenderer.DrawText(g, subtitle, f.Small, new Rectangle(S(Pad), S(Pad + 24), S(LogicalWidth - 2 * Pad), S(18)), t.SubText,
             TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding);
 
@@ -204,6 +206,11 @@ internal sealed class BatteryFlyout : Form
         }
         TextRenderer.DrawText(g, ButtonLabel(), f.Body, btn, enabled ? t.Text : t.SubText,
             TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
+
+        if (_device is { IsConnected: false })
+            TextRenderer.DrawText(g, "Tip: close the AirPods case before you connect.", f.Small,
+                new Rectangle(S(Pad), S(TipTop), S(LogicalWidth - 2 * Pad), S(TipHeight)), t.SubText,
+                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding);
 
         DrawAutoStartSwitch(g, f);
     }

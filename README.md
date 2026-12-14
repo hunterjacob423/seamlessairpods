@@ -13,7 +13,7 @@ Works on 64-bit Windows 11 and Windows 10 (version 2004 or later) with Bluetooth
 ## Use it
 
 - **Click the earbuds icon** by the clock to see the battery for your left AirPod, right AirPod and case, and whether they're connected to this PC. If you don't see the icon, click the **^** arrow.
-- **Connect or disconnect** with the button in the popup, or press **Ctrl+Alt+A** anywhere.
+- **Connect or disconnect** with the button in the popup, or press **Ctrl+Alt+A** anywhere. Close the AirPods case first, as it makes connecting much easier.
 - **Start with Windows** can be switched on or off at the bottom of the popup.
 - **Open it any time** from the desktop icon, or by searching for "Seamless AirPods".
 
