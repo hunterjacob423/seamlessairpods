@@ -1,6 +1,18 @@
-# AirPods Tray (milestone 1)
+# Seamless AirPods
 
-A Windows tray app that:
+See your AirPods battery on Windows, and connect or disconnect them with one click.
+
+## Install
+
+1. **[Download the installer](https://github.com/hunterjacob423/seamlessairpods/releases/latest/download/SeamlessAirPods-Setup.exe)** and run it. You don't need anything else.
+2. If Windows says "Windows protected your PC", choose **More info**, then **Run anyway**. This appears because the installer isn't code-signed.
+3. Pair your AirPods with Windows if you haven't yet: Settings → Bluetooth & devices → Add device.
+
+Works on 64-bit Windows 11 and Windows 10 (version 2004 or later) with Bluetooth. To update, run the newest installer. To remove it, use Settings → Apps → Installed apps.
+
+This is an early version, and battery readings may be missing or wrong on some AirPods models. It is an independent project, not affiliated with Apple.
+
+## What it does
 
 - **left-click the tray icon** → a Windows 11-style flyout with battery rings for left, right and case, charging / in-ear state, whether the AirPods are connected to this PC, and a Connect / Disconnect button
 - **right-click** → menu with the same info plus Connect, Disconnect, Toggle, Copy last raw packet, Exit
@@ -10,13 +22,9 @@ A Windows tray app that:
 
 Battery and in-ear status come from the AirPods' BLE advertisements, so they show up whenever the AirPods are nearby, even when they're connected to your iPhone.
 
-## Requirements
+## Build from source
 
-- Windows 10 2004+ / Windows 11 with Bluetooth LE
-- .NET 8 SDK
-- AirPods already paired with Windows (Settings → Bluetooth & devices → Add device)
-
-## Build & run
+Only needed if you want to change the code. Requires the .NET 8 SDK.
 
 ```powershell
 dotnet run --project AirPodsTray
@@ -28,15 +36,24 @@ If your paired device's name doesn't contain "AirPods":
 dotnet run --project AirPodsTray -- --device "My Pods"
 ```
 
-## Shortcuts
+### Shortcuts for a source build
 
-After building, this adds **Seamless AirPods** to the desktop and the Start menu (so it can be found in search):
+The installer does this for you. After building from source, this adds **Seamless AirPods** to the desktop and the Start menu (so it can be found in search):
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File tools\create-shortcuts.ps1
 ```
 
 The shortcuts and the startup entry point at the exe's current location. If you move the folder, run the script again and turn **Start with Windows** back on.
+
+### Releasing a new version
+
+GitHub Actions builds and tests the installer on every push to `main`. Pushing a version tag also publishes it on the Releases page:
+
+```powershell
+git tag v0.2.0
+git push origin v0.2.0
+```
 
 ## How it works
 
