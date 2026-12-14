@@ -16,26 +16,35 @@ internal sealed class BatteryFlyout : Form
 {
     // Layout in 96-DPI units.
     private const int LogicalWidth = 320;
-    private const int LogicalHeight = 236;
+    private const int LogicalHeight = 276;
     private const int Pad = 16;
     private const int RingDiameter = 64;
     private const int RingStroke = 6;
     private const int RingTop = 70;
     private const int ButtonTop = 188;
     private const int ButtonHeight = 32;
+    private const int SwitchRowTop = 232;
+    private const int SwitchRowHeight = 32;
 
     private AirPodsStatus? _status;
     private bool _stale = true;
     private BluetoothAudioDevice? _device;
     private bool _busy;
 
-    private bool _hoverButton, _pressButton;
+    private bool _autoStart;
+
+    private enum Target { None, Button, AutoStart }
+    private Target _hover, _press;
+    private Point _anchor;
     private float _scale = 1f;
     private FlyoutTheme _theme = FlyoutTheme.Current();
     private Fonts? _fonts;
 
     /// <summary>Raised when the user clicks Connect / Disconnect.</summary>
     public event Action? ToggleRequested;
+
+    /// <summary>Raised when the user clicks the "Start with Windows" switch.</summary>
+    public event Action? AutoStartToggleRequested;
 
     /// <summary>When the flyout last closed; used to ignore the tray click that closed it.</summary>
     public DateTime LastHidden { get; private set; }
@@ -79,16 +88,22 @@ internal sealed class BatteryFlyout : Form
             Invalidate();
     }
 
-    /// <summary>Shows the flyout next to the taskbar, near the mouse (i.e. the tray icon).</summary>
-    public void ShowNearTray()
+    public void SetAutoStart(bool enabled)
     {
+        _autoStart = enabled;
+        if (Visible)
+            Invalidate();
+    }
+
+    /// <summary>Shows the flyout next to the taskbar, as close as possible to the given screen point.</summary>
+    public void ShowNearTray(Point anchor)
+    {
+        _anchor = anchor;
         _theme = FlyoutTheme.Current();
         BackColor = _theme.Background;
 
-        Point cursor = Cursor.Position;
-        var screen = Screen.FromPoint(cursor);
-        SetScale(GetDpiForPoint(cursor) / 96f);
-        Bounds = ComputeBounds(screen, cursor);
+        SetScale(GetDpiForPoint(anchor) / 96f);
+        Bounds = ComputeBounds(Screen.FromPoint(anchor), anchor);
 
         Show();
         Activate();
@@ -113,8 +128,7 @@ internal sealed class BatteryFlyout : Form
     {
         base.OnDpiChanged(e);
         SetScale(e.DeviceDpiNew / 96f);
-        var cursor = Cursor.Position;
-        Bounds = ComputeBounds(Screen.FromPoint(cursor), cursor);
+        Bounds = ComputeBounds(Screen.FromPoint(_anchor), _anchor);
         Invalidate();
     }
 
@@ -136,7 +150,7 @@ internal sealed class BatteryFlyout : Form
         if (!Visible) return;
         Hide();
         LastHidden = DateTime.Now;
-        _hoverButton = _pressButton = false;
+        _hover = _press = Target.None;
     }
 
     // ---------- Painting ----------
@@ -180,7 +194,7 @@ internal sealed class BatteryFlyout : Form
         // Button.
         var btn = ButtonRect();
         bool enabled = !_busy;
-        Color fill = !enabled ? t.ButtonBg : _pressButton ? t.ButtonPressed : _hoverButton ? t.ButtonHover : t.ButtonBg;
+        Color fill = !enabled ? t.ButtonBg : _press == Target.Button ? t.ButtonPressed : _hover == Target.Button ? t.ButtonHover : t.ButtonBg;
         using (var path = RoundedRect(btn, S(6)))
         using (var b = new SolidBrush(fill))
         using (var p = new Pen(t.ButtonBorder, Math.Max(1f, _scale)))
@@ -190,6 +204,36 @@ internal sealed class BatteryFlyout : Form
         }
         TextRenderer.DrawText(g, ButtonLabel(), f.Body, btn, enabled ? t.Text : t.SubText,
             TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
+
+        DrawAutoStartSwitch(g, f);
+    }
+
+    private void DrawAutoStartSwitch(Graphics g, Fonts f)
+    {
+        var t = _theme;
+        var row = SwitchRowRect();
+        TextRenderer.DrawText(g, "Start with Windows", f.Body, row, t.Text,
+            TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
+
+        int w = S(40), h = S(20);
+        var track = new Rectangle(row.Right - w, row.Top + (row.Height - h) / 2, w, h);
+        using (var path = RoundedRect(track, h / 2))
+        {
+            using var fill = new SolidBrush(_autoStart ? t.Good : _hover == Target.AutoStart ? t.ButtonHover : t.ButtonBg);
+            using var border = new Pen(_autoStart ? t.Good : t.Off, Math.Max(1f, _scale));
+            g.FillPath(fill, path);
+            g.DrawPath(border, path);
+        }
+
+        int knob = S(12), margin = S(4);
+        int knobX = _autoStart ? track.Right - margin - knob : track.Left + margin;
+        using var knobBrush = new SolidBrush(_autoStart ? t.Background : t.Off);
+        g.FillEllipse(knobBrush, knobX, track.Top + (h - knob) / 2, knob, knob);
+
+        string state = _autoStart ? "On" : "Off";
+        var stateRect = new Rectangle(row.Left, row.Top, row.Width - w - S(10), row.Height);
+        TextRenderer.DrawText(g, state, f.Small, stateRect, t.SubText,
+            TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
     }
 
     private void DrawGauge(Graphics g, Fonts f, int centerX, string label, int? percent, bool charging, string detail)
@@ -238,18 +282,25 @@ internal sealed class BatteryFlyout : Form
         return _device.IsConnected ? "Disconnect from this PC" : "Connect to this PC";
     }
 
-    // ---------- Button interaction ----------
+    // ---------- Mouse interaction ----------
+
+    private Rectangle SwitchRowRect() => new(S(Pad), S(SwitchRowTop), S(LogicalWidth - 2 * Pad), S(SwitchRowHeight));
+
+    private Target HitTest(Point p) =>
+        ButtonRect().Contains(p) && !_busy ? Target.Button
+        : SwitchRowRect().Contains(p) ? Target.AutoStart
+        : Target.None;
 
     private Rectangle ButtonRect() => new(S(Pad), S(ButtonTop), S(LogicalWidth - 2 * Pad), S(ButtonHeight));
 
     protected override void OnMouseMove(MouseEventArgs e)
     {
         base.OnMouseMove(e);
-        bool over = ButtonRect().Contains(e.Location) && !_busy;
-        if (over != _hoverButton)
+        var over = HitTest(e.Location);
+        if (over != _hover)
         {
-            _hoverButton = over;
-            Cursor = over ? Cursors.Hand : Cursors.Default;
+            _hover = over;
+            Cursor = over != Target.None ? Cursors.Hand : Cursors.Default;
             Invalidate();
         }
     }
@@ -257,9 +308,9 @@ internal sealed class BatteryFlyout : Form
     protected override void OnMouseLeave(EventArgs e)
     {
         base.OnMouseLeave(e);
-        if (_hoverButton || _pressButton)
+        if (_hover != Target.None || _press != Target.None)
         {
-            _hoverButton = _pressButton = false;
+            _hover = _press = Target.None;
             Invalidate();
         }
     }
@@ -267,9 +318,9 @@ internal sealed class BatteryFlyout : Form
     protected override void OnMouseDown(MouseEventArgs e)
     {
         base.OnMouseDown(e);
-        if (e.Button == MouseButtons.Left && _hoverButton)
+        if (e.Button == MouseButtons.Left)
         {
-            _pressButton = true;
+            _press = HitTest(e.Location);
             Invalidate();
         }
     }
@@ -277,12 +328,15 @@ internal sealed class BatteryFlyout : Form
     protected override void OnMouseUp(MouseEventArgs e)
     {
         base.OnMouseUp(e);
-        bool clicked = _pressButton && ButtonRect().Contains(e.Location) && !_busy;
-        _pressButton = false;
+        var clicked = e.Button == MouseButtons.Left && _press == HitTest(e.Location) ? _press : Target.None;
+        _press = Target.None;
         Invalidate();
-        if (!clicked) return;
 
-        if (_device is null)
+        if (clicked == Target.None)
+            return;
+        if (clicked == Target.AutoStart)
+            AutoStartToggleRequested?.Invoke();
+        else if (_device is null)
         {
             Process.Start(new ProcessStartInfo("ms-settings:bluetooth") { UseShellExecute = true });
             HideFlyout();

@@ -34,7 +34,7 @@ internal sealed class TrayApp : ApplicationContext
     private bool? _pendingConnected;   // the state we asked Windows for and are waiting on
     private DateTime _pendingUntil;
 
-    public TrayApp(string deviceFilter, bool showFlyoutOnStart = false)
+    public TrayApp(string deviceFilter)
     {
         _deviceFilter = deviceFilter;
         _ui = SynchronizationContext.Current ?? throw new InvalidOperationException("Must be created on the UI thread.");
@@ -74,6 +74,7 @@ internal sealed class TrayApp : ApplicationContext
         _icon.MouseClick += (_, e) => { if (e.Button == MouseButtons.Left) ToggleFlyout(); };
 
         _flyout.ToggleRequested += Toggle;
+        _flyout.AutoStartToggleRequested += ToggleAutoStart;
         _flyout.VisibleChanged += (_, _) => UpdateDeviceTimer();
 
         _watcher.StatusUpdated += s => _ui.Post(_ => OnStatus(s), null);
@@ -90,9 +91,6 @@ internal sealed class TrayApp : ApplicationContext
 
         RefreshDevice();
         UpdateStatus();
-
-        if (showFlyoutOnStart)
-            _ui.Post(_ => _flyout.ShowNearTray(), null);
     }
 
     // ---------- Flyout ----------
@@ -109,7 +107,17 @@ internal sealed class TrayApp : ApplicationContext
             return;
 
         RefreshDevice();
-        _flyout.ShowNearTray();
+        _flyout.SetAutoStart(AutoStart.IsEnabled());
+        _flyout.ShowNearTray(Cursor.Position);
+    }
+
+    /// <summary>Opens the popup in the corner by the clock (used when the app is opened from a shortcut).</summary>
+    public void ShowFlyout()
+    {
+        RefreshDevice();
+        _flyout.SetAutoStart(AutoStart.IsEnabled());
+        var screen = Screen.PrimaryScreen!.Bounds;
+        _flyout.ShowNearTray(new Point(screen.Right - 1, screen.Bottom - 1));
     }
 
     private void UpdateDeviceTimer() =>
@@ -246,6 +254,7 @@ internal sealed class TrayApp : ApplicationContext
         {
             ShowBalloon($"Could not change the startup setting: {ex.Message}", ToolTipIcon.Error);
         }
+        _flyout.SetAutoStart(AutoStart.IsEnabled());
     }
 
     private void CopyRaw()

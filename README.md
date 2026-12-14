@@ -5,7 +5,8 @@ A Windows tray app that:
 - **left-click the tray icon** → a Windows 11-style flyout with battery rings for left, right and case, charging / in-ear state, whether the AirPods are connected to this PC, and a Connect / Disconnect button
 - **right-click** → menu with the same info plus Connect, Disconnect, Toggle, Copy last raw packet, Exit
 - toggles the connection with **Ctrl+Alt+A**
-- starts automatically when you sign in, if **Start with Windows** is ticked in the right-click menu (or run `AirPodsTray.exe --autostart on`). The entry points at the exe's current location, so turn it on again if you move the app.
+- starts quietly in the tray when you sign in, if the **Start with Windows** switch in the popup (or right-click menu) is on
+- opens from a **Seamless AirPods** shortcut on the desktop or in Windows search; opening it again while it is running just shows the popup
 
 Battery and in-ear status come from the AirPods' BLE advertisements, so they show up whenever the AirPods are nearby, even when they're connected to your iPhone.
 
@@ -26,6 +27,16 @@ If your paired device's name doesn't contain "AirPods":
 ```powershell
 dotnet run --project AirPodsTray -- --device "My Pods"
 ```
+
+## Shortcuts
+
+After building, this adds **Seamless AirPods** to the desktop and the Start menu (so it can be found in search):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\create-shortcuts.ps1
+```
+
+The shortcuts and the startup entry point at the exe's current location. If you move the folder, run the script again and turn **Start with Windows** back on.
 
 ## How it works
 
