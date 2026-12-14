@@ -7,11 +7,12 @@
 #endif
 #define AppName "Seamless AirPods"
 #define AppExe "AirPodsTray.exe"
+#define AppGuid "6B0C4B0E-3C0B-4C55-9E0A-5D1B6E0F7A42"
 #define AppUrl "https://github.com/hunterjacob423/seamlessairpods"
 
 [Setup]
-; Never change AppId: it is how upgrades and uninstall find the existing install.
-AppId={{6B0C4B0E-3C0B-4C55-9E0A-5D1B6E0F7A42}
+; Never change AppGuid: it is how updates and uninstall find the existing install.
+AppId={{{#AppGuid}}
 AppName={#AppName}
 AppVersion={#AppVersion}
 AppPublisher=hunterjacob423
@@ -25,7 +26,6 @@ DisableDirPage=yes
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0.19041
-; Otherwise an update would reapply the first install's choices, e.g. turn startup back on.
 UsePreviousTasks=no
 ; The running app is closed in [Code] below.
 CloseApplications=no
@@ -39,9 +39,9 @@ SolidCompression=yes
 WizardStyle=modern
 
 [Tasks]
-; checkedonce: ticked on the first install, left alone on updates.
-Name: "desktopicon"; Description: "Add a desktop icon"; Flags: checkedonce
-Name: "autostart"; Description: "Start with Windows"; Flags: checkedonce
+; Only offered on the first install, so an update never undoes what the user changed since.
+Name: "desktopicon"; Description: "Add a desktop icon"; Check: IsFirstInstall
+Name: "autostart"; Description: "Start with Windows"; Check: IsFirstInstall
 
 [InstallDelete]
 ; Remove files of the previous version that the new one may no longer ship.
@@ -62,6 +62,21 @@ Filename: "{app}\{#AppExe}"; Description: "Open {#AppName}"; Flags: nowait posti
 Filename: "{app}\{#AppExe}"; Parameters: "--autostart off"; Flags: runhidden; RunOnceId: "AutoStartOff"
 
 [Code]
+var
+  FirstInstall: Boolean;
+
+function InitializeSetup(): Boolean;
+begin
+  FirstInstall := not RegKeyExists(HKCU,
+    'Software\Microsoft\Windows\CurrentVersion\Uninstall\{' + '{#AppGuid}' + '}_is1');
+  Result := True;
+end;
+
+function IsFirstInstall(): Boolean;
+begin
+  Result := FirstInstall;
+end;
+
 procedure StopApp();
 var
   ResultCode: Integer;
