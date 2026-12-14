@@ -43,10 +43,6 @@ WizardStyle=modern
 Name: "desktopicon"; Description: "Add a desktop icon"; Check: IsFirstInstall
 Name: "autostart"; Description: "Start with Windows"; Check: IsFirstInstall
 
-[InstallDelete]
-; Remove files of the previous version that the new one may no longer ship.
-Type: filesandordirs; Name: "{app}\*"
-
 [Files]
 Source: "..\publish\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
